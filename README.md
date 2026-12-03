@@ -18,14 +18,41 @@ One Maven project for functional, API, database and performance testing, written
 ## Quick start
 
 ```bash
-# Everything, against the embedded demo app (no servers needed)
+git clone https://github.com/200184/Unified-Testing-Framework-using-Playwright-and-Java.git
+cd Unified-Testing-Framework-using-Playwright-and-Java
+git checkout claude/bold-bohr-ezxnn1   # until merged into the default branch
+```
+
+Run everything. The embedded demo app starts automatically, so no servers are needed:
+
+```bash
 mvn test
+```
 
-# Only smoke tests across all modules
+Run only smoke-tagged tests across all modules:
+
+```bash
 mvn test -Dtest.groups=smoke
+```
 
-# Only one module
+Run one module:
+
+```bash
+mvn -pl ui-tests test
 mvn -pl api-tests test
+mvn -pl db-tests test
+```
+
+Run the UI tests with a local Chrome/Chromium binary instead of Playwright's download:
+
+```bash
+mvn -pl ui-tests test -Dui.browser.executablePath=/path/to/chrome
+```
+
+Run the performance test (Gatling). It is not part of `mvn test`:
+
+```bash
+mvn -pl perf-tests gatling:test -Dgatling.simulationClass=com.framework.perf.UsersApiSimulation -Dperf.users=20
 ```
 
 The embedded demo app is an in-process HTTP server with an HTML login flow and a JSON API. It starts automatically on a free port when `app.baseUrl` is not set.
