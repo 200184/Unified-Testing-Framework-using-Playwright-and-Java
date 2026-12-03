@@ -136,3 +136,26 @@ mvn test -Djira.projectKey=test-project1 -Djira.baseUrl=https://your-site.atlass
 ```
 
 Never commit a token. Use the environment variable or a CI secret.
+
+## One orchestrator for local runs and Jenkins
+
+`scripts/run-tests.sh` is the single entry point. It builds the framework once, runs the selected suites (each one runs even if another fails), writes `target/orchestrator/summary.txt`, and exits 1 if anything failed.
+
+```bash
+scripts/run-tests.sh                              # core, ui, api, db
+scripts/run-tests.sh --suite api --tags smoke
+scripts/run-tests.sh --suite all --base-url https://qa.example.com
+RUN_PERF=true scripts/run-tests.sh --users 20 --duration 60
+scripts/run-tests.sh --suite perf --users 5 --duration 10
+```
+
+Options can also be set as environment variables (`SUITE`, `TAGS`, `BASE_URL`, `ENV_NAME`, `RUN_PERF`, `PERF_USERS`, `PERF_DURATION`, `UI_BROWSER_PATH`).
+
+### Jenkins
+
+The `Jenkinsfile` at the repo root is a declarative pipeline. Its parameters (suite, tags, base URL, performance run) are passed to the orchestrator. It publishes JUnit results and archives screenshots, traces and the Gatling report.
+
+Setup on the Jenkins side:
+- Global Tool Configuration needs a JDK named `JDK21` and a Maven named `Maven3.9`. If your names differ, change them in the `tools` block.
+- For UI tests, set `UI_BROWSER_PATH` on the agent, or let Playwright download its browser.
+- Don't put secrets in parameters. Use Jenkins credentials and bind them as environment variables.
