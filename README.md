@@ -123,3 +123,16 @@ Tag tests with `@Tag("smoke")`, `@Tag("regression")` and so on, then select them
 ## Roadmap (not built yet)
 
 Accessibility (axe-core via Playwright), contract testing, mobile (Appium), security scanning, CI workflow, and Allure reporting.
+
+## Jira configuration
+
+Defaults: project key `test-project1`, and the stub Jira client (`InMemoryJiraClient`) because `jira.baseUrl` is blank. The stub seeds one story, `test-project1-1`, so the flow runs offline.
+
+To use real Jira later, set these (the REST client is not implemented yet):
+
+```bash
+export JIRA_APITOKEN=<token from your Jira admin>
+mvn test -Djira.projectKey=test-project1 -Djira.baseUrl=https://your-site.atlassian.net -Djira.user=you@example.com
+```
+
+Never commit a token. Use the environment variable or a CI secret.
