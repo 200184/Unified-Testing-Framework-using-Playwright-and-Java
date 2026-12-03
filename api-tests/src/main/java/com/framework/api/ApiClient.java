@@ -38,10 +38,12 @@ public final class ApiClient {
     }
 
     public Response post(String path, Object body) {
+        FrameworkConfig.requireWritable("POST " + path);
         return RestAssured.given(spec).body(body).log().ifValidationFails().when().post(path);
     }
 
     public Response delete(String path) {
+        FrameworkConfig.requireWritable("DELETE " + path);
         return RestAssured.given(spec).log().ifValidationFails().when().delete(path);
     }
 }

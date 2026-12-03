@@ -1,5 +1,6 @@
 package com.framework.db;
 
+import com.framework.core.config.FrameworkConfig;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 
@@ -14,7 +15,10 @@ public abstract class BaseDbTest {
     @BeforeEach
     void resetSchema() {
         db = DbClient.connect();
-        db.runScript("db/schema.sql");
+        // The demo schema drops and recreates tables. Never do that against a real environment.
+        if (!FrameworkConfig.isReadOnly()) {
+            db.runScript("db/schema.sql");
+        }
     }
 
     @AfterEach

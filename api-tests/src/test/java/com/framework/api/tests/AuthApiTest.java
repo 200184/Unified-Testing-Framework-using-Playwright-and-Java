@@ -20,6 +20,7 @@ class AuthApiTest {
     @Test
     @Tag("smoke")
     @DisplayName("health endpoint reports UP")
+    @Tag("read")
     void healthIsUp() {
         api.get("/api/health").then().statusCode(200).body("status", org.hamcrest.Matchers.equalTo("UP"));
     }
@@ -27,6 +28,7 @@ class AuthApiTest {
     @Test
     @DisplayName("valid credentials return a token")
     @Tag("TC-002")
+    @Tag("read")
     void loginReturnsToken() {
         Credentials creds = Credentials.forTarget();
         String token = api.post("/api/login", Map.of(

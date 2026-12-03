@@ -18,6 +18,7 @@ class LoginTest extends BaseUiTest {
     @Tag("smoke")
     @DisplayName("valid credentials open the dashboard")
     @Tag("TC-001")
+    @Tag("read")
     void validLoginShowsDashboard() {
         Credentials creds = Credentials.forTarget();
         open("/login");

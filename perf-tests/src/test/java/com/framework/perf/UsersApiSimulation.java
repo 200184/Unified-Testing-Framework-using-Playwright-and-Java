@@ -57,6 +57,8 @@ public class UsersApiSimulation extends Simulation {
             .exec(createAndReadUser);
 
     {
+        // The journey creates users. Never load-test a read-only environment such as prod.
+        FrameworkConfig.requireWritable("load test that creates users");
         setUp(journey.injectOpen(rampUsers(USERS).during(Duration.ofSeconds(Math.max(1, DURATION_SECONDS / 3)))))
                 .protocols(protocol)
                 .assertions(

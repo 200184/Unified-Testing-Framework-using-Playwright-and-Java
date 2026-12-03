@@ -47,6 +47,21 @@ case "$SUITE" in
   *) echo "Invalid --suite '$SUITE' (use all, core, ui, api, db or perf)" >&2; exit 2 ;;
 esac
 
+# Environment: must match a file in framework-core/src/main/resources/environments/
+ENV_DIR="$ROOT/framework-core/src/main/resources/environments"
+READ_ONLY=false
+if [[ -n "$ENV_NAME" ]]; then
+  if [[ ! -f "$ENV_DIR/$ENV_NAME.properties" ]]; then
+    echo "Unknown environment '$ENV_NAME'. Available: $(ls "$ENV_DIR" | sed 's/\.properties$//' | tr '\n' ' ')" >&2
+    exit 2
+  fi
+  if grep -q '^env.readOnly=true' "$ENV_DIR/$ENV_NAME.properties"; then
+    READ_ONLY=true
+    # Read-only environments run only the tests tagged "read", unless tags are given explicitly.
+    [[ -z "$TAGS" ]] && TAGS="read"
+  fi
+fi
+
 PROPS=()
 [[ -n "$BASE_URL" ]] && PROPS+=("-Dapp.baseUrl=$BASE_URL")
 [[ -n "$ENV_NAME" ]] && PROPS+=("-Denv=$ENV_NAME")
@@ -57,6 +72,7 @@ mkdir -p "$OUT"
 SUMMARY="$OUT/summary.txt"
 : > "$SUMMARY"
 FAILED=0
+echo "environment: ${ENV_NAME:-default}${READ_ONLY:+ (read-only)} | suite: $SUITE | tags: ${TAGS:-all}" >> "$SUMMARY"
 
 # run_step NAME MAVEN_ARGS... : runs mvn, logs to target/orchestrator/NAME.log, records the result
 run_step() {
@@ -92,9 +108,13 @@ want db && run_step db -pl db-tests test
 
 # 3. Performance: only when asked, because it is slower and not a functional gate.
 if [[ "$SUITE" == "perf" || "$RUN_PERF" == "true" ]]; then
+  if [[ "$READ_ONLY" == "true" ]]; then
+    echo "perf: SKIPPED - load tests create data and cannot run in a read-only environment" >> "$SUMMARY"
+  else
   run_step perf -pl perf-tests gatling:test \
     "-Dgatling.simulationClass=$SIMULATION" \
     "-Dperf.users=$PERF_USERS" "-Dperf.durationSeconds=$PERF_DURATION"
+  fi
 fi
 
 # 4. HTML report (always, even when a suite failed): totals, per-module counts, failures.

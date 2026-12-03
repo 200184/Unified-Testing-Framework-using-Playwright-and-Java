@@ -67,8 +67,13 @@ public final class SecretCipher {
             throw new IllegalArgumentException("Value is not in ENC(...) format");
         }
         requireKey(masterKey);
-        ByteBuffer buffer = ByteBuffer.wrap(Base64.getDecoder()
-                .decode(value.substring(PREFIX.length(), value.length() - SUFFIX.length())));
+        byte[] decoded;
+        try {
+            decoded = Base64.getDecoder().decode(value.substring(PREFIX.length(), value.length() - SUFFIX.length()));
+        } catch (IllegalArgumentException e) {
+            throw new IllegalStateException("Value inside ENC(...) is not valid base64", e);
+        }
+        ByteBuffer buffer = ByteBuffer.wrap(decoded);
         if (buffer.remaining() <= SALT_BYTES + IV_BYTES) {
             throw new IllegalArgumentException("Encrypted value is too short to be valid");
         }

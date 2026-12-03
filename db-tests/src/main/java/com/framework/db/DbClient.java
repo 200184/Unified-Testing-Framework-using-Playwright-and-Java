@@ -109,8 +109,9 @@ public final class DbClient implements AutoCloseable {
         return query(sql, rs -> rs.getLong(1), params).stream().findFirst().orElseThrow();
     }
 
-    /** Executes INSERT/UPDATE/DELETE/DDL and returns the affected row count. */
+    /** Executes INSERT/UPDATE/DELETE/DDL and returns the affected row count. Blocked in read-only environments. */
     public int update(String sql, Object... params) {
+        FrameworkConfig.requireWritable("database write");
         try (PreparedStatement ps = prepare(sql, params)) {
             return ps.executeUpdate();
         } catch (SQLException e) {
@@ -120,6 +121,7 @@ public final class DbClient implements AutoCloseable {
 
     /** Like update(), but returns the exception so tests can assert on SQLState (for example 23505 = unique). */
     public SQLException expectFailure(String sql, Object... params) {
+        FrameworkConfig.requireWritable("database write");
         try (PreparedStatement ps = prepare(sql, params)) {
             ps.executeUpdate();
         } catch (SQLException e) {
@@ -129,6 +131,7 @@ public final class DbClient implements AutoCloseable {
     }
 
     public void beginTransaction() {
+        FrameworkConfig.requireWritable("database transaction");
         setAutoCommit(false);
     }
 

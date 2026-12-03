@@ -13,7 +13,7 @@ import java.util.Properties;
  * Resolution order (first match wins):
  *   1. JVM system property   (-Dkey=value)
  *   2. Environment variable  (key upper-cased, dots become underscores: app.baseUrl -> APP_BASEURL)
- *   3. Environment file      (-Denv=qa loads framework-qa.properties from the classpath)
+ *   3. Environment file      (-Denv=dev loads environments/dev.properties from the classpath)
  *   4. framework.properties  (classpath defaults)
  */
 public final class FrameworkConfig {
@@ -52,12 +52,42 @@ public final class FrameworkConfig {
     }
 
     private static String decryptOrFail(String key, String encrypted) {
+        if (encrypted.contains("REPLACE_WITH")) {
+            throw new IllegalStateException("'" + key + "' still holds a placeholder. Encrypt the real value with "
+                    + "scripts/encrypt-secret.sh and put the ENC(...) result in the environment file.");
+        }
         String masterKey = SecretCipher.masterKeyFromEnvironment();
         if (masterKey == null) {
             throw new IllegalStateException("'" + key + "' is encrypted but " + SecretCipher.MASTER_KEY_ENV
                     + " is not set");
         }
-        return SecretCipher.decrypt(encrypted, masterKey);
+        try {
+            return SecretCipher.decrypt(encrypted, masterKey);
+        } catch (IllegalStateException | IllegalArgumentException e) {
+            throw new IllegalStateException("'" + key + "' could not be decrypted (environment '"
+                    + environmentName() + "'): " + e.getMessage(), e);
+        }
+    }
+
+    /** Name of the active environment from its file (env.name), or "default". */
+    public static String environmentName() {
+        return get("env.name", "default");
+    }
+
+    /** True when the active environment is read-only (for example prod). */
+    public static boolean isReadOnly() {
+        return getBoolean("env.readOnly", false);
+    }
+
+    /**
+     * Safety net: fails when a test tries to write data in a read-only environment.
+     * Called by the DB and API clients before any write, and by tests that create data.
+     */
+    public static void requireWritable(String action) {
+        if (isReadOnly()) {
+            throw new IllegalStateException("Blocked " + action + ": environment '" + environmentName()
+                    + "' is read-only (env.readOnly=true)");
+        }
     }
 
     public static int getInt(String key, int defaultValue) {
@@ -89,9 +119,10 @@ public final class FrameworkConfig {
         if (isBlank(env)) {
             return new Properties();
         }
-        Properties props = load("framework-" + env + ".properties");
+        Properties props = load("environments/" + env + ".properties");
         if (props.isEmpty()) {
-            throw new IllegalStateException("No framework-" + env + ".properties found on the classpath");
+            throw new IllegalStateException("No environment file for '" + env
+                    + "'. Expected environments/" + env + ".properties (dev, uat, prod, ...)");
         }
         return props;
     }

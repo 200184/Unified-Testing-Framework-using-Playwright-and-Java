@@ -5,7 +5,7 @@
 //   - JDK 21 and Maven 3.9+ (tool names below must match Global Tool Configuration)
 //   - Optional: a Chrome/Chromium binary, set UI_BROWSER_PATH on the agent for UI tests
 //   - Plugins: Pipeline, Git, JUnit, Credentials Binding
-//   - Credential 'framework-master-key' (Secret text) holding FRAMEWORK_MASTER_KEY
+//   - Credentials 'framework-master-key-dev', '-uat', '-prod' (Secret text), one per environment
 
 pipeline {
     agent any
@@ -22,14 +22,14 @@ pipeline {
     }
 
     parameters {
+        choice(name: 'ENV_NAME', choices: ['dev', 'uat', 'prod'],
+               description: 'Target environment. prod is read-only: only "read"-tagged tests run, and no data is written.')
         choice(name: 'SUITE', choices: ['all', 'core', 'ui', 'api', 'db', 'perf'],
                description: 'Which suite to run. "all" runs core, ui, api and db.')
         string(name: 'TAGS', defaultValue: '',
                description: 'JUnit tag expression, e.g. smoke, or "TC-001 | TC-002". Blank = everything.')
         string(name: 'BASE_URL', defaultValue: '',
                description: 'System under test, e.g. https://qa.example.com. Blank = embedded demo app.')
-        string(name: 'ENV_NAME', defaultValue: '',
-               description: 'Optional framework-<name>.properties to load.')
         booleanParam(name: 'RUN_PERF', defaultValue: false,
                      description: 'Also run the Gatling performance simulation after the selected suites.')
         string(name: 'PERF_USERS', defaultValue: '10', description: 'Virtual users for the performance run.')
@@ -37,9 +37,6 @@ pipeline {
     }
 
     environment {
-        // Master key for ENC(...) values in properties files. Create it as a "Secret text" credential
-        // with this ID in Jenkins. It is never printed or stored in the repo.
-        FRAMEWORK_MASTER_KEY = credentials('framework-master-key')
         // The orchestrator reads these as defaults. Command-line flags would override them.
         SUITE = "${params.SUITE}"
         TAGS = "${params.TAGS}"
@@ -53,7 +50,12 @@ pipeline {
     stages {
         stage('Run tests') {
             steps {
-                sh 'chmod +x scripts/run-tests.sh && scripts/run-tests.sh'
+                // One master key per environment, so a leaked dev key cannot decrypt prod passwords.
+                // Create a "Secret text" credential for each: framework-master-key-dev, -uat, -prod.
+                withCredentials([string(credentialsId: "framework-master-key-${params.ENV_NAME}",
+                                        variable: 'FRAMEWORK_MASTER_KEY')]) {
+                    sh 'chmod +x scripts/run-tests.sh && scripts/run-tests.sh'
+                }
             }
         }
     }

@@ -1,6 +1,7 @@
 package com.framework.db.tests;
 
 import com.framework.db.BaseDbTest;
+import com.framework.db.DbQueries;
 import com.framework.db.DbClient;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
@@ -16,6 +17,13 @@ import static org.assertj.core.api.Assertions.catchThrowableOfType;
 @Tag("db")
 @DisplayName("Users table")
 class UserTableTest extends BaseDbTest {
+
+    @Test
+    @Tag("read")
+    @DisplayName("configured user count query runs and returns a non-negative number")
+    void configuredQueryRuns() {
+        assertThat(db.queryLong(DbQueries.sql("users.count"))).isGreaterThanOrEqualTo(0);
+    }
 
     @Test
     @Tag("smoke")

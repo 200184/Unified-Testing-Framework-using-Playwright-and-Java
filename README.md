@@ -196,3 +196,53 @@ Jenkins archives the report as a build artifact. Generate it alone with:
 ```bash
 java -cp framework-core/target/classes com.framework.core.report.ReportGenerator . target/report
 ```
+
+## Environments: dev, uat, prod
+
+Each environment has one file in `framework-core/src/main/resources/environments/`:
+
+| File | Environment | Writes allowed |
+|---|---|---|
+| `dev.properties` | DEV (non-production / NPE) | yes |
+| `uat.properties` | UAT | yes |
+| `prod.properties` | PROD | **no**: `env.readOnly=true` |
+
+Each file holds that environment's:
+- **URL** (`app.baseUrl`)
+- **Login** (`app.username`, and `app.password` as `ENC(...)`)
+- **API token** (`api.token`, optional, as `ENC(...)`)
+- **Database** (`db.url`, `db.user`, `db.password` as `ENC(...)`)
+- **SQL queries** (`query.*`) that override the defaults in `framework.properties`
+
+The files ship with placeholders. Replace the URLs, users and database hosts with your real values before the first run.
+
+### Storing the secrets
+
+1. Create a master key for each environment and keep it in your CI secret store (Jenkins: `framework-master-key-dev`, `-uat`, `-prod`). Don't reuse one key across environments.
+2. Encrypt each password and paste the output into the environment file:
+   ```bash
+   printf '%s' 'the-password' | FRAMEWORK_MASTER_KEY='<that environment's key>' scripts/encrypt-secret.sh
+   ```
+3. Commit only the `ENC(...)` values, never the plain passwords or the master key.
+
+### Running against an environment
+
+```bash
+export FRAMEWORK_MASTER_KEY='<dev key>'
+scripts/run-tests.sh --env dev
+scripts/run-tests.sh --env uat --suite api
+scripts/run-tests.sh --env prod            # read-only: only tests tagged "read" run
+```
+
+### Read-only protection (prod)
+
+- Database writes, transactions and schema resets are blocked. The schema is never reset in a read-only environment.
+- API `POST` and `DELETE` are blocked.
+- The load test refuses to run, because it creates data.
+- The orchestrator runs only `read`-tagged tests in a read-only environment, and skips performance tests.
+
+These are checks in the framework, not database permissions. For production, also give the database user `SELECT`-only rights.
+
+### Queries
+
+Tests refer to queries by name with `DbQueries.sql("users.count")`. Defaults are in `framework.properties` under `query.*`. An environment overrides a query by setting the same key in its file, for example `query.users.count=SELECT COUNT(*) FROM app.users`.

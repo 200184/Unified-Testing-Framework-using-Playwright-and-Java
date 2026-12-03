@@ -22,6 +22,7 @@ class UsersApiTest {
     @Test
     @Tag("smoke")
     @DisplayName("GET /api/users returns a list that matches the schema")
+    @Tag("read")
     void listUsers() {
         api.get("/api/users")
                 .then()
