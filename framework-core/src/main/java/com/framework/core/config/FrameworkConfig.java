@@ -3,6 +3,8 @@ package com.framework.core.config;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.Locale;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.Properties;
 
 /**
@@ -26,6 +28,8 @@ public final class FrameworkConfig {
         return get(key, "");
     }
 
+    private static final Map<String, String> DECRYPTED = new ConcurrentHashMap<>();
+
     public static String get(String key, String defaultValue) {
         String value = System.getProperty(key);
         if (isBlank(value)) {
@@ -37,7 +41,23 @@ public final class FrameworkConfig {
         if (isBlank(value)) {
             value = DEFAULTS.getProperty(key);
         }
-        return isBlank(value) ? defaultValue : value.trim();
+        if (isBlank(value)) {
+            return defaultValue;
+        }
+        value = value.trim();
+        if (SecretCipher.isEncrypted(value)) {
+            return DECRYPTED.computeIfAbsent(value, v -> decryptOrFail(key, v));
+        }
+        return value;
+    }
+
+    private static String decryptOrFail(String key, String encrypted) {
+        String masterKey = SecretCipher.masterKeyFromEnvironment();
+        if (masterKey == null) {
+            throw new IllegalStateException("'" + key + "' is encrypted but " + SecretCipher.MASTER_KEY_ENV
+                    + " is not set");
+        }
+        return SecretCipher.decrypt(encrypted, masterKey);
     }
 
     public static int getInt(String key, int defaultValue) {

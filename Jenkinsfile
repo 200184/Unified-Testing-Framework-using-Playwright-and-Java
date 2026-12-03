@@ -4,7 +4,8 @@
 // Requirements on the Jenkins agent:
 //   - JDK 21 and Maven 3.9+ (tool names below must match Global Tool Configuration)
 //   - Optional: a Chrome/Chromium binary, set UI_BROWSER_PATH on the agent for UI tests
-//   - Plugins: Pipeline, Git, JUnit, Pipeline Utility Steps (optional)
+//   - Plugins: Pipeline, Git, JUnit, Credentials Binding
+//   - Credential 'framework-master-key' (Secret text) holding FRAMEWORK_MASTER_KEY
 
 pipeline {
     agent any
@@ -36,6 +37,9 @@ pipeline {
     }
 
     environment {
+        // Master key for ENC(...) values in properties files. Create it as a "Secret text" credential
+        // with this ID in Jenkins. It is never printed or stored in the repo.
+        FRAMEWORK_MASTER_KEY = credentials('framework-master-key')
         // The orchestrator reads these as defaults. Command-line flags would override them.
         SUITE = "${params.SUITE}"
         TAGS = "${params.TAGS}"
@@ -57,7 +61,7 @@ pipeline {
     post {
         always {
             junit allowEmptyResults: true, testResults: '**/target/surefire-reports/*.xml'
-            archiveArtifacts artifacts: 'target/orchestrator/**, **/target/screenshots/**, **/target/traces/**, perf-tests/target/gatling/**',
+            archiveArtifacts artifacts: 'target/report/**, target/orchestrator/**, **/target/screenshots/**, **/target/traces/**, perf-tests/target/gatling/**',
                              allowEmptyArchive: true, fingerprint: false
         }
         success {

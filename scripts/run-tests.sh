@@ -97,6 +97,15 @@ if [[ "$SUITE" == "perf" || "$RUN_PERF" == "true" ]]; then
     "-Dperf.users=$PERF_USERS" "-Dperf.durationSeconds=$PERF_DURATION"
 fi
 
+# 4. HTML report (always, even when a suite failed): totals, per-module counts, failures.
+REPORT_DIR="$ROOT/target/report"
+if [[ -d "$ROOT/framework-core/target/classes" ]]; then
+  java -cp "$ROOT/framework-core/target/classes" com.framework.core.report.ReportGenerator \
+    "$ROOT" "$REPORT_DIR" "$SUMMARY" > "$OUT/report.log" 2>&1 \
+    && echo "report: $REPORT_DIR/index.html" >> "$SUMMARY" \
+    || echo "report: FAILED to generate - see $OUT/report.log" >> "$SUMMARY"
+fi
+
 echo
 echo "===== Summary ====="
 cat "$SUMMARY"

@@ -159,3 +159,40 @@ Setup on the Jenkins side:
 - Global Tool Configuration needs a JDK named `JDK21` and a Maven named `Maven3.9`. If your names differ, change them in the `tools` block.
 - For UI tests, set `UI_BROWSER_PATH` on the agent, or let Playwright download its browser.
 - Don't put secrets in parameters. Use Jenkins credentials and bind them as environment variables.
+
+## Encrypted credentials
+
+Login usernames and passwords live in properties files. Passwords are stored encrypted as `ENC(...)` and decrypted at runtime. The master key is never in the repo.
+
+1. Set the master key on your machine or CI agent (keep it out of shell history):
+   ```bash
+   export FRAMEWORK_MASTER_KEY='<long random passphrase>'
+   ```
+2. Encrypt a password. It is read from stdin:
+   ```bash
+   printf '%s' 'the-real-password' | scripts/encrypt-secret.sh
+   ```
+   This prints `ENC(...)`. Put it in the properties file:
+   ```properties
+   app.username=qa_user
+   app.password=ENC(...)
+   ```
+3. Run against that environment. Credentials are decrypted when the tests read them:
+   ```bash
+   scripts/run-tests.sh --base-url https://qa.example.com --env qa
+   ```
+
+With no `app.baseUrl`, the tests use the demo login (`demo.username` / `demo.password`) against the embedded app. Use `scripts/encrypt-secret.sh decrypt` to check a value. Passwords are never printed in test output.
+
+## HTML test report
+
+Each orchestrator run writes `target/report/index.html`. It is a self-contained page with:
+- Totals: total, passed, failed, skipped, pass rate, and the overall verdict
+- A per-module breakdown
+- Failure details with messages
+- A full test table with filter, timings, and the suite summary
+
+Jenkins archives the report as a build artifact. Generate it alone with:
+```bash
+java -cp framework-core/target/classes com.framework.core.report.ReportGenerator . target/report
+```

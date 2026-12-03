@@ -1,6 +1,6 @@
 package com.framework.ui.tests;
 
-import com.framework.core.config.FrameworkConfig;
+import com.framework.core.config.Credentials;
 import com.framework.ui.BaseUiTest;
 import com.framework.ui.pages.DashboardPage;
 import com.framework.ui.pages.LoginPage;
@@ -19,13 +19,14 @@ class LoginTest extends BaseUiTest {
     @DisplayName("valid credentials open the dashboard")
     @Tag("TC-001")
     void validLoginShowsDashboard() {
+        Credentials creds = Credentials.forTarget();
         open("/login");
         DashboardPage dashboard = new LoginPage(page())
-                .enterUsername(FrameworkConfig.get("demo.username"))
-                .enterPassword(FrameworkConfig.get("demo.password"))
+                .enterUsername(creds.username())
+                .enterPassword(creds.password())
                 .submitExpectingSuccess();
 
-        assertThat(dashboard.welcomeHeading()).containsText("Welcome, " + FrameworkConfig.get("demo.username"));
+        assertThat(dashboard.welcomeHeading()).containsText("Welcome, " + creds.username());
     }
 
     @Test
@@ -48,10 +49,11 @@ class LoginTest extends BaseUiTest {
     @Tag("regression")
     @DisplayName("logout returns to the login page")
     void logoutReturnsToLogin() {
+        Credentials creds = Credentials.forTarget();
         open("/login");
         DashboardPage dashboard = new LoginPage(page())
-                .enterUsername(FrameworkConfig.get("demo.username"))
-                .enterPassword(FrameworkConfig.get("demo.password"))
+                .enterUsername(creds.username())
+                .enterPassword(creds.password())
                 .submitExpectingSuccess();
 
         LoginPage login = dashboard.logout();
