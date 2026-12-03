@@ -72,7 +72,7 @@ mkdir -p "$OUT"
 SUMMARY="$OUT/summary.txt"
 : > "$SUMMARY"
 FAILED=0
-echo "environment: ${ENV_NAME:-default}${READ_ONLY:+ (read-only)} | suite: $SUITE | tags: ${TAGS:-all}" >> "$SUMMARY"
+echo "environment: ${ENV_NAME:-default}$([[ "$READ_ONLY" == "true" ]] && echo " (read-only)") | suite: $SUITE | tags: ${TAGS:-all}" >> "$SUMMARY"
 
 # run_step NAME MAVEN_ARGS... : runs mvn, logs to target/orchestrator/NAME.log, records the result
 run_step() {
