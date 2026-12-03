@@ -26,6 +26,7 @@ class AuthApiTest {
 
     @Test
     @DisplayName("valid credentials return a token")
+    @Tag("TC-002")
     void loginReturnsToken() {
         String token = api.post("/api/login", Map.of(
                         "username", FrameworkConfig.get("demo.username"),
@@ -40,6 +41,7 @@ class AuthApiTest {
 
     @Test
     @DisplayName("invalid credentials return 401")
+    @Tag("TC-004")
     void loginWithBadPasswordIsRejected() {
         api.post("/api/login", Map.of("username", FrameworkConfig.get("demo.username"), "password", "bad"))
                 .then()

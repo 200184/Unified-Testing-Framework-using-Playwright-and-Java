@@ -17,6 +17,7 @@ class LoginTest extends BaseUiTest {
     @Test
     @Tag("smoke")
     @DisplayName("valid credentials open the dashboard")
+    @Tag("TC-001")
     void validLoginShowsDashboard() {
         open("/login");
         DashboardPage dashboard = new LoginPage(page())
@@ -30,6 +31,7 @@ class LoginTest extends BaseUiTest {
     @Test
     @Tag("regression")
     @DisplayName("invalid credentials show an error and stay on the login page")
+    @Tag("TC-003")
     void invalidLoginShowsError() {
         open("/login");
         LoginPage login = new LoginPage(page())

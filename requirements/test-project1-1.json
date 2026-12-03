@@ -1,0 +1,42 @@
+{
+  "storyKey": "test-project1-1",
+  "summary": "User can log in with valid credentials",
+  "acceptanceCriteria": [
+    "Valid username and password open the dashboard",
+    "Invalid password shows an error and stays on the login page"
+  ],
+  "testCases": [
+    {
+      "id": "TC-001",
+      "title": "Valid login opens the dashboard (UI)",
+      "layer": "UI",
+      "criterion": "Valid username and password open the dashboard",
+      "steps": ["Open /login", "Enter the valid username", "Enter the valid password", "Click Login"],
+      "expected": "Browser lands on /dashboard and shows 'Welcome, <username>'"
+    },
+    {
+      "id": "TC-002",
+      "title": "Valid credentials return a token (API)",
+      "layer": "API",
+      "criterion": "Valid username and password open the dashboard",
+      "steps": ["POST /api/login with valid username and password"],
+      "expected": "HTTP 200 with a non-empty token"
+    },
+    {
+      "id": "TC-003",
+      "title": "Invalid password shows an error (UI)",
+      "layer": "UI",
+      "criterion": "Invalid password shows an error and stays on the login page",
+      "steps": ["Open /login", "Enter a valid username", "Enter a wrong password", "Click Login"],
+      "expected": "Error message is visible and the URL stays on /login"
+    },
+    {
+      "id": "TC-004",
+      "title": "Invalid password returns 401 (API)",
+      "layer": "API",
+      "criterion": "Invalid password shows an error and stays on the login page",
+      "steps": ["POST /api/login with a wrong password"],
+      "expected": "HTTP 401 with error 'Invalid credentials'"
+    }
+  ]
+}
